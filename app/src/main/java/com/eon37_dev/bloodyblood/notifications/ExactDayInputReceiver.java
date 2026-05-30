@@ -8,13 +8,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.preference.PreferenceManager;
+import androidx.preference.PreferenceManager;
 
 import com.eon37_dev.bloodyblood.StringConstants;
 import com.eon37_dev.bloodyblood.calendar.DateUtils;
+import com.eon37_dev.bloodyblood.calendar.PeriodDateCalculator;
 import com.eon37_dev.bloodyblood.enums.NotificationIds;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 public class ExactDayInputReceiver extends BroadcastReceiver {
     @Override
@@ -26,30 +28,25 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
         notificationManager.createNotificationChannel(channel);
 
         Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
-        int exactDay = LocalDate.now().getDayOfMonth();
+        LocalDate now = LocalDate.now();
+        String exactDayInput = String.valueOf(now.getDayOfMonth());
         if (remoteInput != null) {
-            exactDay = Integer.parseInt(remoteInput.getString(StringConstants.INPUT_EXACT_DAYS));
-            if (exactDay < 1 || exactDay > 31) {
-                notificationManager.notify(
-                        NotificationIds.EXACT_DAY_NOTIFICATION.ordinal(),
-                        NotificationUtils.constructExactDayNotification(context, isStart, false, 0));
-                return;
-            }
+            exactDayInput = remoteInput.getString(StringConstants.INPUT_EXACT_DAYS);
         }
 
-        int currentDay = LocalDate.now().getDayOfMonth();
-        LocalDate exactDate = exactDay <= currentDay
-                              ? LocalDate.now()
-                                      .withDayOfMonth(exactDay)
-                              : LocalDate.now()
-                                      .withMonth(LocalDate.now().getMonthValue() - 1)
-                                      .withDayOfMonth(exactDay);
+        Optional<LocalDate> exactDate = PeriodDateCalculator.resolveExactDate(now, exactDayInput);
+        if (!exactDate.isPresent()) {
+            notificationManager.notify(
+                    NotificationIds.EXACT_DAY_NOTIFICATION.ordinal(),
+                    NotificationUtils.constructExactDayNotification(context, isStart, false, 0));
+            return;
+        }
 
-        DateUtils.saveHistory(prefs, exactDate, isStart);
+        DateUtils.saveHistory(prefs, exactDate.get(), isStart);
         NotificationUtils.resetNotifications(context, prefs, isStart);
 
         notificationManager.notify(
                 NotificationIds.EXACT_DAY_NOTIFICATION.ordinal(),
-                NotificationUtils.constructExactDayNotification(context, isStart, true, exactDay));
+                NotificationUtils.constructExactDayNotification(context, isStart, true, exactDate.get().getDayOfMonth()));
     }
 }

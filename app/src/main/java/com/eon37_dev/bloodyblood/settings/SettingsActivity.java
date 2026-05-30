@@ -84,7 +84,10 @@ public class SettingsActivity extends AppCompatActivity {
                     TreeSet<String> history = new TreeSet<>(sharedPreferences.getStringSet(StringConstants.HISTORY_SET, new TreeSet<>()));
 
                     int amount = Integer.parseInt(sharedPreferences.getString(StringConstants.STORE_AMOUNT, "12"));
-                    history.removeIf(day -> LocalDate.parse(day).isBefore(LocalDate.now().minusMonths(amount)));
+                    boolean removedOldHistory = history.removeIf(day -> LocalDate.parse(day).isBefore(LocalDate.now().minusMonths(amount)));
+                    if (removedOldHistory) {
+                        sharedPreferences.edit().putStringSet(StringConstants.HISTORY_SET, history).apply();
+                    }
 
                     break;
             }

@@ -6,7 +6,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
+
+import androidx.preference.PreferenceManager;
 
 import com.eon37_dev.bloodyblood.StringConstants;
 import com.eon37_dev.bloodyblood.enums.RequestCodes;
@@ -14,6 +15,14 @@ import com.eon37_dev.bloodyblood.enums.RequestCodes;
 public class RebootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
+        String action = intent.getAction();
+        if (!Intent.ACTION_BOOT_COMPLETED.equals(action)
+                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
+                && !"android.intent.action.QUICKBOOT_POWERON".equals(action)
+                && !"com.htc.intent.action.QUICKBOOT_POWERON".equals(action)) {
+            return;
+        }
+
         resetStartNotification(context);
         resetEndNotification(context);
     }
@@ -45,7 +54,7 @@ public class RebootReceiver extends BroadcastReceiver {
                     context,
                     requestCode.ordinal(),
                     intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT);
+                    NotificationUtils.immutablePendingIntentFlags());
 
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             am.set(AlarmManager.RTC, notificationTime, endPendingIntent);

@@ -21,10 +21,10 @@ import com.eon37_dev.bloodyblood.R;
 import com.eon37_dev.bloodyblood.StringConstants;
 import com.eon37_dev.bloodyblood.enums.RequestCodes;
 import com.eon37_dev.bloodyblood.calendar.DateUtils;
+import com.eon37_dev.bloodyblood.calendar.PeriodDateCalculator;
 import com.eon37_dev.bloodyblood.enums.NotificationIds;
 
 import java.time.LocalDate;
-import java.time.Month;
 
 public class NotificationUtils {
     public static final String CHANNEL_ID = "com.eon37_dev.bloodyblood.channelId";
@@ -68,22 +68,7 @@ public class NotificationUtils {
      * @return the day to send notification
      */
     public static LocalDate calculateNext(LocalDate currentDate, int startDay, int period) {
-        int year = currentDate.getYear();
-        Month month = currentDate.getMonth();
-        int day = startDay;
-
-        if (currentDate.isAfter(LocalDate.of(currentDate.getYear(), currentDate.getMonth(), startDay))) {
-            int lengthOfMonth = currentDate.lengthOfMonth();
-            int tmpNext = startDay + period;
-            boolean nextMonth = tmpNext > lengthOfMonth;
-            int nextStartDay = nextMonth ? tmpNext % lengthOfMonth : tmpNext;
-
-            year = nextMonth && Month.DECEMBER == currentDate.getMonth() ? currentDate.getYear() + 1 : year;
-            month = nextMonth ? currentDate.getMonth().plus(1) : month;
-            day = nextMonth ? nextStartDay : day;
-        }
-
-        return LocalDate.of(year, month, day);
+        return PeriodDateCalculator.calculateNextStartDate(currentDate, startDay, period);
     }
 
     public static void setStartNotification(Context context, LocalDate date) {
@@ -114,7 +99,7 @@ public class NotificationUtils {
         AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
         am.set(AlarmManager.RTC,
                 nextAlarmTime,
-                PendingIntent.getBroadcast(context, requestCode.ordinal(), intent, PendingIntent.FLAG_UPDATE_CURRENT));
+                PendingIntent.getBroadcast(context, requestCode.ordinal(), intent, immutablePendingIntentFlags()));
 
         prefs.edit().putLong(requestCode.name(), nextAlarmTime).apply();
     }
@@ -144,7 +129,7 @@ public class NotificationUtils {
                 context,
                 RequestCodes.YES_ACTION.ordinal(),
                 afterStart,
-                PendingIntent.FLAG_UPDATE_CURRENT);
+                immutablePendingIntentFlags());
         Notification.Action yesAction = new Notification.Action.Builder(
                 Icon.createWithResource(context, R.drawable.ic_launcher_foreground),
                 "Yes",
@@ -157,7 +142,7 @@ public class NotificationUtils {
                 context,
                 RequestCodes.NO_ACTION.ordinal(),
                 repeatIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT);
+                immutablePendingIntentFlags());
         Notification.Action noAction = new Notification.Action.Builder(
                 Icon.createWithResource(context, R.drawable.ic_launcher_foreground),
                 "No",
@@ -201,7 +186,7 @@ public class NotificationUtils {
                     context,
                     RequestCodes.SPECIFY_EXACT_DAY.ordinal(),
                     remoteInputIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT);
+                    mutablePendingIntentFlags());
             Notification.Action inputAction = new Notification.Action.Builder(
                     Icon.createWithResource(context, R.drawable.ic_launcher_foreground),
                     "Set the day of month",
@@ -222,5 +207,13 @@ public class NotificationUtils {
     public static void cancelNotification(Context context, NotificationIds id) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancel(id.ordinal());
+    }
+
+    public static int immutablePendingIntentFlags() {
+        return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+    }
+
+    public static int mutablePendingIntentFlags() {
+        return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE;
     }
 }

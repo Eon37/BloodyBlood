@@ -28,6 +28,12 @@ public class DateUtils {
         if (isStart) {
             set.add(dateToSave.toString());
         } else {
+            if (set.isEmpty()) {
+                set.add(dateToSave.toString());
+                prefs.edit().putStringSet(StringConstants.HISTORY_SET, set).apply();
+                return;
+            }
+
             LocalDate lastSaved = LocalDate.parse(set.last());
 
             if (lastSaved.isAfter(dateToSave)) {
