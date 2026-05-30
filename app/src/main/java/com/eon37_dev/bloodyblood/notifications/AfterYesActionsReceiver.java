@@ -1,8 +1,6 @@
 package com.eon37_dev.bloodyblood.notifications;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -30,11 +28,7 @@ public class AfterYesActionsReceiver extends BroadcastReceiver {
 
         if (exactDayEnabled) {
             Notification notification = NotificationUtils.constructExactDayNotification(context, isStart, false, 0);
-
-            NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel channel = new NotificationChannel(NotificationUtils.CHANNEL_ID, NotificationUtils.CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT);
-            notificationManager.createNotificationChannel(channel);
-            notificationManager.notify(NotificationIds.EXACT_DAY_NOTIFICATION.ordinal(), notification);
+            NotificationUtils.notify(context, NotificationIds.EXACT_DAY_NOTIFICATION, notification);
         } else {
             DateUtils.saveHistory(prefs, LocalDate.now(), isStart);
             NotificationUtils.resetNotifications(context, prefs, isStart);

@@ -2,6 +2,7 @@ package com.eon37_dev.bloodyblood.notifications;
 
 import static android.content.Context.ALARM_SERVICE;
 
+import android.Manifest;
 import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.Notification;
@@ -11,10 +12,13 @@ import android.app.RemoteInput;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.util.Log;
 
+import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.eon37_dev.bloodyblood.R;
@@ -207,6 +211,27 @@ public class NotificationUtils {
     public static void cancelNotification(Context context, NotificationIds id) {
         NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         notificationManager.cancel(id.ordinal());
+    }
+
+    public static void notify(Context context, NotificationIds id, Notification notification) {
+        if (!canPostNotifications(context)) {
+            Log.d("NotificationService", "Notification permission is not granted");
+            return;
+        }
+
+        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        createNotificationChannel(notificationManager);
+        notificationManager.notify(id.ordinal(), notification);
+    }
+
+    public static boolean canPostNotifications(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static void createNotificationChannel(NotificationManager notificationManager) {
+        notificationManager.createNotificationChannel(
+                new android.app.NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     public static int immutablePendingIntentFlags() {

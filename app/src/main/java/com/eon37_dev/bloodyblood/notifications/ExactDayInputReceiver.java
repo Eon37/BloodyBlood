@@ -1,7 +1,5 @@
 package com.eon37_dev.bloodyblood.notifications;
 
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.RemoteInput;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -23,9 +21,6 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         boolean isStart = intent.getBooleanExtra(StringConstants.IS_START_NOTIFICATION, true);
-        NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        NotificationChannel channel = new NotificationChannel(NotificationUtils.CHANNEL_ID, NotificationUtils.CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT);
-        notificationManager.createNotificationChannel(channel);
 
         Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
         LocalDate now = LocalDate.now();
@@ -36,8 +31,9 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
 
         Optional<LocalDate> exactDate = PeriodDateCalculator.resolveExactDate(now, exactDayInput);
         if (!exactDate.isPresent()) {
-            notificationManager.notify(
-                    NotificationIds.EXACT_DAY_NOTIFICATION.ordinal(),
+            NotificationUtils.notify(
+                    context,
+                    NotificationIds.EXACT_DAY_NOTIFICATION,
                     NotificationUtils.constructExactDayNotification(context, isStart, false, 0));
             return;
         }
@@ -45,8 +41,9 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
         DateUtils.saveHistory(prefs, exactDate.get(), isStart);
         NotificationUtils.resetNotifications(context, prefs, isStart);
 
-        notificationManager.notify(
-                NotificationIds.EXACT_DAY_NOTIFICATION.ordinal(),
+        NotificationUtils.notify(
+                context,
+                NotificationIds.EXACT_DAY_NOTIFICATION,
                 NotificationUtils.constructExactDayNotification(context, isStart, true, exactDate.get().getDayOfMonth()));
     }
 }

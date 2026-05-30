@@ -72,7 +72,7 @@ public class SettingsActivity extends AppCompatActivity {
                                 .create();
                         dialog.show();
 
-                        sharedPreferences.edit().remove(StringConstants.START_DAY_KEY).commit();
+                        sharedPreferences.edit().remove(StringConstants.START_DAY_KEY).apply();
                         return;
                     }
                     //no break 'cause should recalculate timings

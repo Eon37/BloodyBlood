@@ -1,15 +1,20 @@
 package com.eon37_dev.bloodyblood;
 
+import androidx.core.app.ActivityCompat;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.preference.PreferenceManager;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -23,18 +28,22 @@ import com.eon37_dev.bloodyblood.settings.SettingsActivity;
 import com.prolificinteractive.materialcalendarview.MaterialCalendarView;
 
 public class MainActivity extends AppCompatActivity {
+    private static final int REQUEST_POST_NOTIFICATIONS = 1000;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        requestNotificationPermissionIfNeeded();
+
         changeColors();
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         enableEditMode(prefs.getBoolean(StringConstants.IS_EDIT_MODE_ENABLED, false));
+        configureCalendar();
 
-        boolean startDaySet = Integer.parseInt(prefs.getString(StringConstants.START_DAY_KEY, "-1")) > -1;
+        boolean startDaySet = Integer.parseInt(prefs.getString(StringConstants.START_DAY_KEY, "-1")) > 0;
         if (!startDaySet) {
             AlertDialog dialog = new AlertDialog.Builder(this)
                     .setIcon(R.drawable.ic_launcher_foreground)
@@ -43,13 +52,22 @@ public class MainActivity extends AppCompatActivity {
                             "To start using the app specify the approximate start day in settings")
                     .create();
             dialog.show();
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return;
         }
 
-        MaterialCalendarView calendarView = findViewById(R.id.calendarView);
-        calendarView.removeDecorators();
-        calendarView.addDecorator(new CalendarHistoryDecorator(this, DateUtils.extractHistoryDays(this)));
-        calendarView.setOnDateChangedListener(new OnDateSelectedListenerImpl(this));
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+
+        ActivityCompat.requestPermissions(
+                this,
+                new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                REQUEST_POST_NOTIFICATIONS);
     }
 
     private void changeColors() {
@@ -84,10 +102,16 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
 
         changeColors();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        enableEditMode(prefs.getBoolean(StringConstants.IS_EDIT_MODE_ENABLED, false));
+        configureCalendar();
+    }
 
+    private void configureCalendar() {
         MaterialCalendarView calendarView = findViewById(R.id.calendarView);
         calendarView.removeDecorators();
         calendarView.addDecorator(new CalendarHistoryDecorator(this, DateUtils.extractHistoryDays(this)));
+        calendarView.setOnDateChangedListener(new OnDateSelectedListenerImpl(this));
     }
 
     public void settingsBtn_onClick(View view) {
@@ -99,7 +123,7 @@ public class MainActivity extends AppCompatActivity {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         boolean editModeEnabled = prefs.getBoolean(StringConstants.IS_EDIT_MODE_ENABLED, false);
 
-        prefs.edit().putBoolean(StringConstants.IS_EDIT_MODE_ENABLED, !editModeEnabled).commit();
+        prefs.edit().putBoolean(StringConstants.IS_EDIT_MODE_ENABLED, !editModeEnabled).apply();
 
         enableEditMode(!editModeEnabled);
     }
