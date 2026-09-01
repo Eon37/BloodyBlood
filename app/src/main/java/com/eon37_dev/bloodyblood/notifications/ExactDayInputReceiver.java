@@ -39,7 +39,7 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
         }
 
         DateUtils.saveHistory(prefs, exactDate.get(), isStart);
-        NotificationUtils.resetNotifications(context, prefs, isStart);
+        NotificationUtils.resetNotifications(context, prefs, exactDate.get(), isStart);
 
         NotificationUtils.notify(
                 context,

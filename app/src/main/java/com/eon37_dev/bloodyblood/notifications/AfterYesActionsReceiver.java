@@ -30,8 +30,9 @@ public class AfterYesActionsReceiver extends BroadcastReceiver {
             Notification notification = NotificationUtils.constructExactDayNotification(context, isStart, false, 0);
             NotificationUtils.notify(context, NotificationIds.EXACT_DAY_NOTIFICATION, notification);
         } else {
-            DateUtils.saveHistory(prefs, LocalDate.now(), isStart);
-            NotificationUtils.resetNotifications(context, prefs, isStart);
+            LocalDate startDate = LocalDate.now();
+            DateUtils.saveHistory(prefs, startDate, isStart);
+            NotificationUtils.resetNotifications(context, prefs, startDate, isStart);
         }
     }
 }
