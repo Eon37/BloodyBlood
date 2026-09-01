@@ -12,20 +12,19 @@
             app:dialogTitle="Approximate start day"
             app:icon="@android:drawable/ic_menu_day"
             app:persistent="true"
-            app:summary="The day of start in the current month or the approximate day if period is not started yet
-                        \nUsed for calculating when to send the very first notification" />
+            app:summary="The day your period usually starts.\nUsed to predict when to send the first notification" />
         <EditTextPreference
             android:dialogLayout="@layout/_number_text_edit"
             android:key="period"
             android:selectAllOnFocus="true"
             android:singleLine="true"
-            android:title="Period"
+            android:title="Cycle length"
             app:defaultValue="31"
             app:dialogMessage="Set the period"
-            app:dialogTitle="Period"
+            app:dialogTitle="Cycle length"
             app:icon="@android:drawable/ic_menu_month"
             app:persistent="true"
-            app:summary="Usual amount of days between the starts" />
+            app:summary="How many days usually pass between the start of one period and the next" />
         <EditTextPreference
             android:defaultValue="5"
             android:dialogLayout="@layout/_number_text_edit"
@@ -37,7 +36,7 @@
             app:dialogTitle="Duration"
             app:icon="@android:drawable/ic_menu_week"
             app:persistent="true"
-            app:summary="Used to change the background or send end notification" />
+            app:summary="How many days your bleeding usually lasts.\nUsed to schedule the end notification and change the background" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Notifications">
@@ -52,26 +51,23 @@
             android:key="repeatNotificationAfter"
             android:selectAllOnFocus="true"
             android:singleLine="true"
-            android:title="Repeat notification after"
+            android:title="Remind me again after"
             app:dialogMessage="Set the amount of days"
-            app:dialogTitle="Repeat notification after"
+            app:dialogTitle="Remind me again after"
             app:persistent="true"
-            app:summary="Specify the amount of days to repeat notification if 'No' button pressed
-                        \nAffects both the start and the end notifications" />
+            app:summary="If you tap 'No', ask you again after this many days.\nApplies to both the start and end notifications" />
         <SwitchPreference
             android:defaultValue="false"
             android:key="enableEnd"
             android:title="Enable end notification"
             app:persistent="true"
-            app:summary="Get notified at the end of a period
-                        \nUsed to change the background
-                        \nCalculated using duration" />
+            app:summary="Asks you when your period is likely over to change the app background.\nIf disabled does it silently based on duration" />
         <SwitchPreference
             android:defaultValue="false"
             android:key="enableExactDay"
             android:title="Enable specifying exact day"
             app:persistent="true"
-            app:summary="If notification was late few days after the start or the end you can specify the exact day of start or end" />
+            app:summary="If a notification was late, you can enter the exact day your period actually started or ended" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="History">
@@ -95,7 +91,7 @@
             android:entries="@array/calm_colors"
             android:entryValues="@array/calm_colors_values"
             android:key="calmColors"
-            android:title="Calm color" />
+            android:title="Color when not bleeding" />
 
         <EditTextPreference
             android:defaultValue="Well, well, well"
