@@ -29,8 +29,8 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
             exactDayInput = remoteInput.getString(StringConstants.INPUT_EXACT_DAYS);
         }
 
-        Optional<LocalDate> exactDate = PeriodDateCalculator.resolveExactDate(now, exactDayInput);
-        if (!exactDate.isPresent()) {
+        Optional<LocalDate> resolvedDate = PeriodDateCalculator.resolveExactDate(now, exactDayInput);
+        if (!resolvedDate.isPresent()) {
             NotificationUtils.notify(
                     context,
                     NotificationIds.EXACT_DAY_NOTIFICATION,
@@ -38,12 +38,37 @@ public class ExactDayInputReceiver extends BroadcastReceiver {
             return;
         }
 
-        DateUtils.saveHistory(prefs, exactDate.get(), isStart);
-        NotificationUtils.resetNotifications(context, prefs, exactDate.get(), isStart);
+        LocalDate exactDate = resolvedDate.get();
+        if (isStart) {
+            int duration = parseDuration(prefs.getString(StringConstants.DURATION_KEY, "5"));
+            LocalDate endDate = PeriodDateCalculator.calculateEndDate(exactDate, duration);
+
+            //Stay "bleeding" until the end is confirmed; DateUtils caps the drawn
+            //days at endDate, so an old exact start cannot paint up to today.
+            prefs.edit().putBoolean(StringConstants.IS_CALM_BG, false).apply();
+            DateUtils.saveHistory(prefs, exactDate, true);
+            if (!endDate.isAfter(now)) {
+                DateUtils.fillHistory(prefs, exactDate.plusDays(1), endDate);
+            }
+        } else {
+            prefs.edit().putBoolean(StringConstants.IS_CALM_BG, true).apply();
+            DateUtils.saveHistory(prefs, exactDate, false);
+        }
+
+        NotificationUtils.resetNotifications(context, prefs, exactDate, isStart, now);
 
         NotificationUtils.notify(
                 context,
                 NotificationIds.EXACT_DAY_NOTIFICATION,
-                NotificationUtils.constructExactDayNotification(context, isStart, true, exactDate.get().getDayOfMonth()));
+                NotificationUtils.constructExactDayNotification(context, isStart, true, exactDate.getDayOfMonth()));
+    }
+
+    private static int parseDuration(String value) {
+        try {
+            int duration = Integer.parseInt(value);
+            return duration < 1 ? 1 : duration;
+        } catch (NumberFormatException e) {
+            return 5;
+        }
     }
 }

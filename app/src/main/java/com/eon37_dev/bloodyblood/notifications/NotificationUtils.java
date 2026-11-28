@@ -28,7 +28,10 @@ import com.eon37_dev.bloodyblood.calendar.DateUtils;
 import com.eon37_dev.bloodyblood.calendar.PeriodDateCalculator;
 import com.eon37_dev.bloodyblood.enums.NotificationIds;
 
+import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 
 public class NotificationUtils {
     public static final String CHANNEL_ID = "com.eon37_dev.bloodyblood.channelId";
@@ -57,7 +60,26 @@ public class NotificationUtils {
             return;
         }
 
-        setStartNotification(context, calculateNext(LocalDate.now(), startDay, period));
+        LocalDate today = LocalDate.now();
+        LocalDate lastStart = getLastPeriodStart(sharedPreferences);
+        LocalDate nextStart = lastStart == null
+                ? calculateNext(today, startDay, period)
+                : PeriodDateCalculator.calculateNextStartDateAfter(lastStart, period, today.minusDays(1));
+
+        setStartNotification(context, nextStart);
+    }
+
+    private static LocalDate getLastPeriodStart(SharedPreferences prefs) {
+        String saved = prefs.getString(StringConstants.LAST_PERIOD_START, "");
+        if (saved == null || saved.isEmpty()) {
+            return null;
+        }
+
+        try {
+            return LocalDate.parse(saved);
+        } catch (DateTimeException e) {
+            return null;
+        }
     }
 
     /**
@@ -86,6 +108,9 @@ public class NotificationUtils {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         boolean endEnabled = prefs.getBoolean(StringConstants.END_NOTIFICATION_ENABLED, false);
 
+        //The calendar may draw an active period only up to this day, even if the alarm fires late.
+        prefs.edit().putString(StringConstants.LAST_PERIOD_END, date.toString()).apply();
+
         Intent endIntent = new Intent(context, endEnabled ? YesNoNotificationDisplayReceiver.class : SilentEndActionReceiver.class);
         endIntent.putExtra(StringConstants.IS_START_NOTIFICATION, false);
 
@@ -109,20 +134,68 @@ public class NotificationUtils {
     }
 
     public static void resetNotifications(Context context, SharedPreferences prefs, LocalDate startDate, boolean isStart) {
-        int duration = Integer.parseInt(prefs.getString(StringConstants.DURATION_KEY, "5")) - 1;
+        resetNotifications(context, prefs, startDate, isStart, LocalDate.now());
+    }
+
+    static void resetNotifications(Context context, SharedPreferences prefs, LocalDate startDate, boolean isStart, LocalDate today) {
+        int duration = Integer.parseInt(prefs.getString(StringConstants.DURATION_KEY, "5"));
         int period = Integer.parseInt(prefs.getString(StringConstants.PERIOD_KEY, "31"));
 
         if (isStart) {
+            prefs.edit().putString(StringConstants.LAST_PERIOD_START, startDate.toString()).apply();
+
+            //Always schedule the next cycle from the confirmed start day, and never in the past.
             setStartNotification(
                     context,
-                    startDate.plusDays(period));
-            setEndNotification(
-                    context,
-                    startDate.plusDays(duration));
+                    PeriodDateCalculator.calculateNextStartDateAfter(startDate, period, today.minusDays(1)));
+
+            LocalDate endDate = PeriodDateCalculator.calculateEndDate(startDate, duration);
+            //Keep this alarm even when the calculated end day is already in the past:
+            //with end/exact-day notifications enabled the user still needs it to
+            //confirm the end or enter the exact day themselves.
+            setEndNotification(context, endDate);
         } else {
             //remove end time in the end of period as it already occurred and thus to not recreate notification on app reinstall or phone restarts
-            prefs.edit().remove(RequestCodes.END_NOTIFICATION.name()).apply();
+            cancelEndNotification(context, prefs);
         }
+    }
+
+    /**
+     * The day the end alarm was meant for, so a late confirmation does not extend the period.
+     */
+    public static LocalDate scheduledEndDate(SharedPreferences prefs) {
+        long alarmTime = prefs.getLong(RequestCodes.END_NOTIFICATION.name(), -1);
+        if (alarmTime < 0) {
+            return LocalDate.now();
+        }
+
+        return Instant.ofEpochMilli(alarmTime).atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+
+    public static void cancelEndNotification(Context context, SharedPreferences prefs) {
+        AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+
+        //Cancel both possible receivers: the setting may have changed since the alarm was set.
+        Intent yesNoIntent = new Intent(context, YesNoNotificationDisplayReceiver.class);
+        yesNoIntent.putExtra(StringConstants.IS_START_NOTIFICATION, false);
+        am.cancel(PendingIntent.getBroadcast(
+                context,
+                RequestCodes.END_NOTIFICATION.ordinal(),
+                yesNoIntent,
+                immutablePendingIntentFlags()));
+
+        Intent silentIntent = new Intent(context, SilentEndActionReceiver.class);
+        silentIntent.putExtra(StringConstants.IS_START_NOTIFICATION, false);
+        am.cancel(PendingIntent.getBroadcast(
+                context,
+                RequestCodes.END_NOTIFICATION.ordinal(),
+                silentIntent,
+                immutablePendingIntentFlags()));
+
+        prefs.edit()
+                .remove(RequestCodes.END_NOTIFICATION.name())
+                .remove(StringConstants.LAST_PERIOD_END)
+                .apply();
     }
 
     public static Notification constructYesNoNotification(Context context, boolean isStart, boolean isCalmBg) {

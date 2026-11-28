@@ -50,6 +50,43 @@ public class PeriodDateCalculatorTest {
     }
 
     @Test
+    public void calculateNextStartDate_rollsForwardWhenOneCycleIsNotEnough() {
+        LocalDate result = PeriodDateCalculator.calculateNextStartDate(
+                LocalDate.of(2026, 11, 28),
+                1,
+                15);
+
+        assertEquals(LocalDate.of(2026, 12, 1), result);
+    }
+
+    @Test
+    public void calculateNextStartDateAfter_usesExactStartPlusOneCycle() {
+        LocalDate result = PeriodDateCalculator.calculateNextStartDateAfter(
+                LocalDate.of(2026, 11, 20),
+                31,
+                LocalDate.of(2026, 11, 27));
+
+        assertEquals(LocalDate.of(2026, 12, 21), result);
+    }
+
+    @Test
+    public void calculateNextStartDateAfter_rollsForwardPastToday() {
+        LocalDate result = PeriodDateCalculator.calculateNextStartDateAfter(
+                LocalDate.of(2026, 11, 20),
+                5,
+                LocalDate.of(2026, 11, 27));
+
+        assertEquals(LocalDate.of(2026, 11, 30), result);
+    }
+
+    @Test
+    public void calculateEndDate_countsTheStartDay() {
+        LocalDate result = PeriodDateCalculator.calculateEndDate(LocalDate.of(2026, 11, 20), 5);
+
+        assertEquals(LocalDate.of(2026, 11, 24), result);
+    }
+
+    @Test
     public void resolveExactDate_usesCurrentMonthWhenDayIsNotInFuture() {
         Optional<LocalDate> result = PeriodDateCalculator.resolveExactDate(
                 LocalDate.of(2026, 5, 30),

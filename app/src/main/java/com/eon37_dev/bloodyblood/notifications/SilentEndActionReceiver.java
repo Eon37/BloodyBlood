@@ -11,8 +11,6 @@ import com.eon37_dev.bloodyblood.StringConstants;
 import com.eon37_dev.bloodyblood.calendar.DateUtils;
 import com.eon37_dev.bloodyblood.enums.RequestCodes;
 
-import java.time.LocalDate;
-
 public class SilentEndActionReceiver extends BroadcastReceiver {
 
     @Override
@@ -20,9 +18,12 @@ public class SilentEndActionReceiver extends BroadcastReceiver {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefs.edit().putBoolean(StringConstants.IS_CALM_BG, true).apply();
 
-        DateUtils.saveHistory(prefs, LocalDate.now(), false);
+        DateUtils.saveHistory(prefs, NotificationUtils.scheduledEndDate(prefs), false);
 
         //remove end time in the end of period as it already occurred and thus to not recreate notification on app reinstall or phone restarts
-        prefs.edit().remove(RequestCodes.END_NOTIFICATION.name()).apply();
+        prefs.edit()
+                .remove(RequestCodes.END_NOTIFICATION.name())
+                .remove(StringConstants.LAST_PERIOD_END)
+                .apply();
     }
 }

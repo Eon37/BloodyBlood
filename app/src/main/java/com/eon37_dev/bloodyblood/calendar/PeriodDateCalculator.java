@@ -17,7 +17,38 @@ public final class PeriodDateCalculator {
         }
 
         LocalDate candidate = withClampedDay(currentDate, startDay);
-        return currentDate.isAfter(candidate) ? candidate.plusDays(period) : candidate;
+        if (!currentDate.isAfter(candidate)) {
+            return candidate;
+        }
+
+        return calculateNextStartDateAfter(candidate, period, currentDate);
+    }
+
+    /**
+     * Returns the first start date in the cycle sequence that is after {@code currentDate}.
+     */
+    public static LocalDate calculateNextStartDateAfter(LocalDate startDate, int period, LocalDate currentDate) {
+        if (period < 1) {
+            throw new IllegalArgumentException("period must be positive");
+        }
+
+        LocalDate nextDate = startDate.plusDays(period);
+        while (!nextDate.isAfter(currentDate)) {
+            nextDate = nextDate.plusDays(period);
+        }
+
+        return nextDate;
+    }
+
+    /**
+     * The last bleeding day, with {@code duration} counting the start day itself.
+     */
+    public static LocalDate calculateEndDate(LocalDate startDate, int duration) {
+        if (duration < 1) {
+            throw new IllegalArgumentException("duration must be positive");
+        }
+
+        return startDate.plusDays(duration - 1L);
     }
 
     public static Optional<LocalDate> resolveExactDate(LocalDate currentDate, String exactDayInput) {

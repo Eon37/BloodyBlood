@@ -7,6 +7,7 @@ import com.eon37_dev.bloodyblood.StringConstants;
 import org.junit.Test;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
 public class DateUtilsTest {
     @Test
@@ -42,6 +44,34 @@ public class DateUtilsTest {
         expected.add("2026-05-11");
         expected.add("2026-05-12");
         assertEquals(expected, new TreeSet<>(prefs.getStringSet(StringConstants.HISTORY_SET, Collections.emptySet())));
+    }
+
+    @Test
+    public void fillHistory_addsOnlyTheSpecifiedRange() {
+        FakeSharedPreferences prefs = new FakeSharedPreferences();
+        prefs.edit()
+                .putStringSet(StringConstants.HISTORY_SET, new TreeSet<>(Arrays.asList("2026-11-01", "2026-11-30")))
+                .apply();
+
+        DateUtils.fillHistory(prefs, LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 24));
+
+        TreeSet<String> expected = new TreeSet<>(Arrays.asList(
+                "2026-11-01", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-30"));
+        assertEquals(expected, new TreeSet<>(prefs.getStringSet(StringConstants.HISTORY_SET, Collections.emptySet())));
+    }
+
+    @Test
+    public void extractHistoryDays_capsActivePeriodAtExpectedEnd() {
+        FakeSharedPreferences prefs = new FakeSharedPreferences();
+        prefs.edit()
+                .putBoolean(StringConstants.IS_CALM_BG, false)
+                .putString(StringConstants.LAST_PERIOD_END, "2026-11-24")
+                .apply();
+
+        TreeSet<String> history = new TreeSet<>(Collections.singleton("2026-11-20"));
+
+        assertEquals(5, DateUtils.extractHistoryDays(prefs, history).size());
+        assertFalse(history.contains("2026-11-25"));
     }
 
     private static class FakeSharedPreferences implements SharedPreferences {

@@ -24,15 +24,18 @@ public class AfterYesActionsReceiver extends BroadcastReceiver {
         boolean exactDayEnabled = prefs.getBoolean(StringConstants.EXACT_DAY_ENABLED, false);
         boolean isStart = intent.getBooleanExtra(StringConstants.IS_START_NOTIFICATION, true);
 
-        prefs.edit().putBoolean(StringConstants.IS_CALM_BG, !isStart).apply();
-
         if (exactDayEnabled) {
+            //The exact day receives the background state once it is actually entered.
             Notification notification = NotificationUtils.constructExactDayNotification(context, isStart, false, 0);
             NotificationUtils.notify(context, NotificationIds.EXACT_DAY_NOTIFICATION, notification);
         } else {
-            LocalDate startDate = LocalDate.now();
-            DateUtils.saveHistory(prefs, startDate, isStart);
-            NotificationUtils.resetNotifications(context, prefs, startDate, isStart);
+            prefs.edit().putBoolean(StringConstants.IS_CALM_BG, !isStart).apply();
+
+            LocalDate confirmedDate = isStart
+                    ? LocalDate.now()
+                    : NotificationUtils.scheduledEndDate(prefs);
+            DateUtils.saveHistory(prefs, confirmedDate, isStart);
+            NotificationUtils.resetNotifications(context, prefs, confirmedDate, isStart);
         }
     }
 }
